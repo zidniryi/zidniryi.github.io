@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lembar MD: tiny, fast Markdown notes with a graph for AI context</title>
+<meta name="description" content="A very small, very fast Markdown editor and notes app. Plain .md files, [[wiki]] links and a graph your AI agent can follow over MCP. Free and open source for macOS, Windows, Linux and Android." />
+<meta property="og:title" content="Lembar MD: tiny, fast Markdown notes with a graph for AI context" />
+<meta property="og:description" content="A very small, very fast Markdown editor and notes app. Plain .md files, [[wiki]] links and a graph your AI agent can follow over MCP. Free and open source for macOS, Windows, Linux and Android." />
+<meta property="og:image" content="https://zidniryi.space/lembar/assets/showcase.png" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://zidniryi.space/lembar/" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="assets/logo.png" />
+<link rel="canonical" href="https://zidniryi.space/lembar/" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "@id": "https://zidniryi.space/lembar/#software",
+  "name": "Lembar MD",
+  "url": "https://zidniryi.space/lembar/",
+  "description": "A very small, very fast Markdown editor and notes app. Plain .md files, [[wiki]] links and a graph your AI agent can follow over MCP. Free and open source for macOS, Windows, Linux and Android.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS, Windows, Linux, Android",
+  "softwareVersion": "0.2.2",
+  "license": "https://github.com/zidniryi/lembar/blob/main/LICENSE",
+  "downloadUrl": "https://github.com/zidniryi/lembar/releases",
+  "codeRepository": "https://github.com/zidniryi/lembar",
+  "image": "https://zidniryi.space/lembar/assets/showcase.png",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Zidni Ridwan Nulmuarif",
+    "url": "https://zidniryi.space"
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg: #171310;
+    --bg-soft: #1d1814;
+    --panel: #241d18;
+    --panel-border: #3a2e25;
+    --text: #fbf7ee;
+    --text-dim: #cbbfae;
+    --text-dimmer: #9a8e7f;
+    --green: #e07a55;
+    --green-strong: #bf5433;
+    --green-soft: rgba(224, 122, 85, 0.12);
+    --amber: #f2b84b;
+    --radius: 16px;
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(224, 122, 85, 0.16), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 10%, rgba(224, 122, 85, 0.08), transparent 60%);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Nav ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(23, 19, 16, 0.72);
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .nav__row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; max-width: 1120px; margin: 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .brand .u { color: var(--green); font-size: 1.3em; }
+  .nav__links { display: flex; align-items: center; gap: 28px; }
+  .nav__links a { text-decoration: none; color: var(--text-dim); font-size: 0.92rem; font-weight: 500; transition: color 0.15s; }
+  .nav__links a:hover { color: var(--text); }
+  .nav__gh { display: inline-flex; align-items: center; gap: 6px; }
+  .nav__gh svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .nav__cta {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--green); color: #171310 !important; font-weight: 700;
+    padding: 9px 16px; border-radius: 999px; text-decoration: none; font-size: 0.88rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .nav__cta:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(224, 122, 85, 0.35); }
+  @media (max-width: 720px) { .nav__links a:not(.nav__cta) { display: none; } }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 96px 0 64px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--green-soft); border: 1px solid rgba(224, 122, 85, 0.35);
+    color: var(--green); font-size: 0.82rem; font-weight: 600;
+    padding: 6px 14px; border-radius: 999px; margin-bottom: 28px;
+  }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .hero h1 {
+    font-size: clamp(2.4rem, 5.5vw, 4rem); font-weight: 800; letter-spacing: -0.02em;
+    margin: 0 0 20px; line-height: 1.08;
+  }
+  .hero h1 .accent { color: var(--green); }
+  .hero p.lead {
+    max-width: 620px; margin: 0 auto 36px; color: var(--text-dim); font-size: 1.15rem;
+  }
+  .hero__ctas { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 64px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 13px 24px; border-radius: 12px; font-weight: 700; font-size: 0.96rem;
+    text-decoration: none; border: 1px solid transparent; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s, border-color 0.15s;
+    font-family: var(--font);
+  }
+  .btn-primary { background: var(--green); color: #171310; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(224, 122, 85, 0.35); }
+  .btn-ghost { background: transparent; color: var(--text); border-color: var(--panel-border); }
+  .btn-ghost:hover { border-color: var(--green); color: var(--green); }
+  .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .hero__shot {
+    max-width: 900px; margin: 0 auto; border-radius: 20px; overflow: hidden;
+    border: 1px solid var(--panel-border); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(224,122,85,0.05);
+  }
+  .hero__shot img { width: 100%; }
+
+  /* ---------- Sections ---------- */
+  section { padding: 88px 0; }
+  .section__eyebrow { color: var(--green); font-weight: 700; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; text-align: center; }
+  .section__title { font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 800; text-align: center; margin: 0 0 16px; letter-spacing: -0.01em; }
+  .section__lead { text-align: center; color: var(--text-dim); max-width: 560px; margin: 0 auto 56px; }
+
+  /* ---------- Features ---------- */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 860px) { .features { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+  .feature {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius);
+    padding: 26px; transition: border-color 0.2s, transform 0.2s;
+  }
+  .feature:hover { border-color: rgba(224, 122, 85, 0.4); transform: translateY(-3px); }
+  .feature__icon {
+    width: 42px; height: 42px; border-radius: 11px; background: var(--green-soft);
+    display: flex; align-items: center; justify-content: center; margin-bottom: 16px; color: var(--green);
+  }
+  .feature__icon svg { width: 22px; height: 22px; }
+  .feature h3 { font-size: 1.05rem; margin: 0 0 8px; }
+  .feature p { margin: 0; color: var(--text-dim); font-size: 0.92rem; }
+
+  /* ---------- Screenshots ---------- */
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .shots { grid-template-columns: repeat(2, 1fr); } }
+  .shot { border-radius: 12px; overflow: hidden; border: 1px solid var(--panel-border); cursor: zoom-in; }
+  .shot img { transition: transform 0.3s; }
+  .shot:hover img { transform: scale(1.04); }
+  @media (max-width: 520px) { .shots { grid-template-columns: 1fr; } }
+  .hero__shot { cursor: zoom-in; }
+
+  /* ---------- Videos ---------- */
+  .videos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  @media (max-width: 780px) { .videos { grid-template-columns: 1fr; } }
+  .video-card {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius);
+    padding: 16px; transition: border-color 0.2s;
+  }
+  .video-card:hover { border-color: rgba(224, 122, 85, 0.4); }
+  .video-card__frame { position: relative; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; }
+  .video-card__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-card__label { display: flex; align-items: center; gap: 8px; margin: 16px 4px 4px; }
+  .video-card__badge {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--green); background: var(--green-soft); border: 1px solid rgba(224,122,85,0.35);
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .video-card__label h3 { margin: 0; font-size: 1rem; }
+  .video-card p { margin: 6px 4px 0; color: var(--text-dim); font-size: 0.88rem; }
+
+  /* ---------- How it works ---------- */
+  .how { background: var(--bg-soft); border-top: 1px solid var(--panel-border); border-bottom: 1px solid var(--panel-border); }
+  .how__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; counter-reset: step; }
+  @media (max-width: 860px) { .how__grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .how__grid { grid-template-columns: 1fr; } }
+  .step { position: relative; padding-top: 44px; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; top: 0; left: 0; width: 34px; height: 34px; border-radius: 10px;
+    background: var(--green-soft); color: var(--green); border: 1px solid rgba(224,122,85,0.35);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: var(--mono); font-size: 0.9rem;
+  }
+  .step h4 { margin: 0 0 6px; font-size: 0.98rem; }
+  .step p { margin: 0; color: var(--text-dim); font-size: 0.88rem; }
+
+  /* ---------- Download ---------- */
+  .platforms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 700px) { .platforms { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; } }
+  .platform {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius);
+    padding: 26px; display: flex; flex-direction: column; gap: 16px;
+    /* Flex/grid items default to min-width:auto, which refuses to shrink
+       below the content's natural (nowrap) width - without this, a long
+       monospace meta line or button label blows the card past its grid
+       track and the whole page gains horizontal scroll on narrow widths. */
+    min-width: 0;
+  }
+  .platform--featured { border-color: rgba(224, 122, 85, 0.45); box-shadow: 0 0 0 1px rgba(224,122,85,0.12), 0 20px 60px -30px rgba(224,122,85,0.3); }
+  .platform__head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .platform__head > div:last-child { min-width: 0; }
+  .platform__icon {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--green-soft);
+    display: flex; align-items: center; justify-content: center; color: var(--green); flex-shrink: 0;
+  }
+  .platform__icon svg { width: 24px; height: 24px; }
+  .platform__name { font-weight: 700; font-size: 1.08rem; }
+  .platform__meta { color: var(--text-dimmer); font-size: 0.82rem; font-family: var(--mono); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.76rem; color: var(--text-dim); border: 1px solid var(--panel-border);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .chip svg { width: 11px; height: 11px; color: var(--green); }
+  .dl-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-width: 0; text-align: left; border-radius: 10px; padding: 12px 14px;
+    text-decoration: none; font-size: 0.86rem; border: 1px solid var(--panel-border);
+    background: transparent; color: var(--text); cursor: pointer; font-family: var(--font);
+    transition: border-color 0.15s, background 0.15s;
+    box-sizing: border-box;
+  }
+  .dl-btn:hover { border-color: var(--green); }
+  .dl-btn strong { font-weight: 700; display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dl-btn small { color: var(--text-dimmer); font-family: var(--mono); font-size: 0.74rem; white-space: nowrap; flex-shrink: 0; }
+  .dl-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .dl-btn--primary { background: var(--green); border-color: var(--green); color: #171310; }
+  .dl-btn--primary small { color: rgba(23,19,16,0.65); }
+  .dl-btn--primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(224,122,85,0.3); }
+
+  /* Icon + title + filename/size all on one row gets cramped once the
+     platform cards go full-width on mobile - give the filename/size its
+     own line instead of squeezing it against the (already-shrunk) title. */
+  @media (max-width: 480px) {
+    .dl-btn { flex-wrap: wrap; row-gap: 4px; }
+    .dl-btn strong { flex: 1 1 100%; white-space: normal; }
+    .dl-btn small { flex: 1 1 100%; }
+    .platform__head { flex-wrap: wrap; }
+    .platform__meta { white-space: normal; }
+  }
+
+  .platform__note {
+    display: flex; gap: 10px; font-size: 0.8rem; color: var(--text-dim);
+    background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.25);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .platform__note svg { width: 16px; height: 16px; color: var(--amber); flex-shrink: 0; margin-top: 1px; }
+  .platform__note code { font-family: var(--mono); background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 4px; font-size: 0.78rem; }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(12, 9, 7, 0.8); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px;
+    max-width: 620px; width: 100%; padding: 28px; position: relative;
+    transform: translateY(12px); transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal__close {
+    position: absolute; top: 18px; right: 18px; background: none; border: none; color: var(--text-dimmer);
+    cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px;
+  }
+  .modal__close:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+  .modal h3 { margin: 0 0 10px; font-size: 1.3rem; padding-right: 30px; }
+  .modal p.desc { color: var(--text-dim); font-size: 0.92rem; margin: 0 0 20px; }
+  .modal__video { position: relative; padding-top: 56.25%; border-radius: 12px; overflow: hidden; margin-bottom: 18px; background: #000; }
+  .modal__video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .modal__tip {
+    display: flex; gap: 10px; font-size: 0.82rem; color: var(--text-dim); margin-bottom: 20px;
+  }
+  .modal__tip svg { width: 15px; height: 15px; color: var(--green); flex-shrink: 0; margin-top: 2px; }
+  .modal .dl-btn--primary { justify-content: center; }
+
+  /* ---------- OSS callout ---------- */
+  .oss {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); padding: 32px;
+  }
+  .oss__left h3 { margin: 0 0 8px; font-size: 1.2rem; }
+  .oss__left p { margin: 0; color: var(--text-dim); font-size: 0.92rem; max-width: 480px; }
+  .stat-row { display: flex; gap: 28px; }
+  .stat { text-align: center; }
+  .stat b { display: block; font-size: 1.4rem; color: var(--green); font-family: var(--mono); }
+  .stat span { font-size: 0.76rem; color: var(--text-dimmer); }
+
+  /* ---------- Lightbox ---------- */
+  .lightbox-overlay { padding: 30px 16px; }
+  .lightbox-img { max-width: 100%; max-height: 88vh; border-radius: 14px; border: 1px solid var(--panel-border); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.8); display: block; margin: 0 auto; }
+  .lightbox-overlay .modal__close { background: rgba(255, 255, 255, 0.1); }
+  @media (max-width: 600px) { .lightbox-overlay { padding: 12px; } .lightbox-img { max-height: 80vh; } }
+
+  /* ---------- Footer ---------- */
+  footer { border-top: 1px solid var(--panel-border); padding: 40px 0; }
+  .footer__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .footer__brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .footer__brand img { width: 26px; height: 26px; border-radius: 7px; }
+  footer .footer__links { display: flex; gap: 22px; font-size: 0.86rem; }
+  footer .footer__links a { text-decoration: none; color: var(--text-dim); }
+  footer .footer__links a:hover { color: var(--green); }
+  .footer__note { color: var(--text-dimmer); font-size: 0.8rem; margin-top: 20px; text-align: center; }
+  .shots--phone { grid-template-columns: repeat(3, minmax(0, 260px)); justify-content: center; }
+  @media (max-width: 700px) { .shots--phone { grid-template-columns: minmax(0, 280px); } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav__row">
+    <a class="brand" href="#top"><img src="assets/logo.png" alt="" /><span>Lembar MD</span></a>
+    <div class="nav__links">
+      <a href="#features">Features</a>
+      <a href="#ai">AI context</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/zidniryi/lembar" target="_blank" rel="noopener" class="nav__gh"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.75 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.53-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.82 1.18 3.08 0 4.43-2.7 5.4-5.27 5.68.42.36.78 1.07.78 2.17v3.22c0 .3.21.66.79.55A10.51 10.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/></svg> GitHub</a>
+      <a class="nav__cta" href="#download">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="badge"><span class="dot"></span> <span data-gh-version>v0.2.2</span> · free &amp; open source</span>
+    <h1>Tiny. Seriously fast.<br />Your notes graph is your <span class="accent">AI context.</span></h1>
+    <p class="lead">Lembar MD is a very small, very fast Markdown editor and notes app, about a 3 MB installer on Windows. Your notes stay plain .md files on your own device, with no account.</p>
+    <div class="hero__ctas">
+      <a href="#download" class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download for free</a>
+      <a href="https://github.com/zidniryi/lembar" target="_blank" rel="noopener" class="btn btn-ghost"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.75 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.53-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.82 1.18 3.08 0 4.43-2.7 5.4-5.27 5.68.42.36.78 1.07.78 2.17v3.22c0 .3.21.66.79.55A10.51 10.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/></svg> View on GitHub</a>
+    </div>
+    <div class="hero__shot"><img src="assets/showcase.png" alt="Lembar MD: the Write view, the graph view and the phone layout" /></div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section__eyebrow">Why Lembar</p>
+    <h2 class="section__title">Small, fast, and yours</h2>
+    <p class="section__lead">Your text is never rewritten.</p>
+    <div class="features">
+      <div class="feature"><h3>Tiny</h3><p>About 3 MB to install on Windows and under 7 MB on macOS.</p></div>
+      <div class="feature"><h3>Seriously fast</h3><p>A Rust core drawn by the system WebView. No Electron, no bundled browser.</p></div>
+      <div class="feature"><h3>Write, source, split, read</h3><p>Markdown marks step aside until your cursor reaches them, and the text on disk stays as you typed it.</p></div>
+      <div class="feature"><h3>Graph view</h3><p>[[wiki]] links and ordinary links become a map of your notes.</p></div>
+      <div class="feature"><h3>Pictures, video and files</h3><p>Paste or drag them in; they are copied beside the note with a relative link.</p></div>
+      <div class="feature"><h3>Cross-platform</h3><p>macOS, Windows, Linux and an Android APK.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="wrap">
+    <p class="section__eyebrow">graph → ai</p>
+    <h2 class="section__title">Your graph is your AI context</h2>
+    <p class="section__lead">The links that draw your graph also tell a model which notes belong together.</p>
+    <div class="shots" style="grid-template-columns: 1fr; max-width: 900px; margin: 0 auto 32px">
+      <div class="shot"><img src="assets/05-graph.png" alt="Lembar graph of linked notes" loading="lazy" /></div>
+    </div>
+    <div class="features">
+      <div class="feature"><h3>Agents follow the links</h3><p>Over MCP, Claude Code and other agents can search, list and read your notes and follow linked notes both ways.</p></div>
+      <div class="feature"><h3>Export for AI</h3><p>Copy a note with the notes it links to, packed so a model can tell them apart.</p></div>
+      <div class="feature"><h3>Read only</h3><p>Agents see only what you opened in Lembar and cannot change it. What an agent reads is sent to its model provider.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <p class="section__eyebrow">A look inside</p>
+    <h2 class="section__title">Write, read and connect</h2>
+    <p class="section__lead">Desktop screens come from the Windows app with a real folder of Markdown open.</p>
+    <div class="shots">
+      <div class="shot"><img src="assets/01-write.png" alt="Write view" loading="lazy" /></div>
+      <div class="shot"><img src="assets/03-split.png" alt="Split view" loading="lazy" /></div>
+      <div class="shot"><img src="assets/04-read-sepia.png" alt="Reading view, sepia" loading="lazy" /></div>
+      <div class="shot"><img src="assets/05-graph.png" alt="Graph view" loading="lazy" /></div>
+    </div>
+    <div style="margin-top:16px"><div class="shots shots--phone">
+      <div class="shot"><img src="assets/m1-read.png" alt="Reading on a phone" loading="lazy" /></div>
+      <div class="shot"><img src="assets/m4-search.png" alt="Search on a phone" loading="lazy" /></div>
+      <div class="shot"><img src="assets/m5-sepia.png" alt="Sepia on a phone" loading="lazy" /></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <p class="section__eyebrow">Under the hood</p>
+    <h2 class="section__title">How it works</h2>
+    <p class="section__lead">A Rust core handles the files; a React and CodeMirror interface draws them in the system WebView.</p>
+    <div class="how__grid">
+      <div class="step"><h4>Open a folder</h4><p>The interface can reach only what you opened.</p></div>
+      <div class="step"><h4>Write in Markdown</h4><p>Autosave keeps the .md file current.</p></div>
+      <div class="step"><h4>Link your notes</h4><p>Type [[Note name]] to join two documents.</p></div>
+      <div class="step"><h4>Share or export</h4><p>HTML, PDF, or linked notes for an AI model.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <p class="section__eyebrow">Get started</p>
+    <h2 class="section__title">Download Lembar MD</h2>
+    <p class="section__lead">Every build is free, and the source is on GitHub.</p>
+    <div class="platforms">
+      <div class="platform">
+        <div class="platform__head"><div><div class="platform__name">macOS</div><div class="platform__meta"><span data-gh-version>v0.2.2</span> · Apple Silicon and Intel</div></div></div>
+        <a class="dl-btn dl-btn--primary" data-gh-asset="mac-dmg" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_universal.dmg" data-modal="mac-modal"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download for macOS</strong><small>.dmg · <span data-gh-size="mac-dmg">6.5 MB</span></small></a>
+        <div class="platform__note"><span>Not notarized yet. Move the app to Applications, then run <code>xattr -cr /Applications/Lembar.app</code> once.</span></div>
+      </div>
+      <div class="platform">
+        <div class="platform__head"><div><div class="platform__name">Windows</div><div class="platform__meta"><span data-gh-version>v0.2.2</span> · 10 / 11 · x64</div></div></div>
+        <a class="dl-btn dl-btn--primary" data-gh-asset="win-setup" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_x64-setup.exe" data-modal="windows-modal"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download for Windows</strong><small>setup.exe · <span data-gh-size="win-setup">2.8 MB</span></small></a>
+        <a class="dl-btn" data-gh-asset="win-msi" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_x64_en-US.msi"><strong>MSI installer</strong><small>.msi · <span data-gh-size="win-msi">3.4 MB</span></small></a>
+        <div class="platform__note"><span>Not code-signed yet. In SmartScreen, click "More info", then "Run anyway".</span></div>
+      </div>
+      <div class="platform">
+        <div class="platform__head"><div><div class="platform__name">Linux</div><div class="platform__meta"><span data-gh-version>v0.2.2</span> · x86_64 · arm64 on GitHub</div></div></div>
+        <a class="dl-btn dl-btn--primary" data-gh-asset="linux-appimage" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_amd64.AppImage"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>AppImage</strong><small><span data-gh-size="linux-appimage">78.7 MB</span></small></a>
+        <a class="dl-btn" data-gh-asset="linux-deb" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_amd64.deb"><strong>.deb</strong><small>Debian/Ubuntu · <span data-gh-size="linux-deb">3.9 MB</span></small></a>
+        <a class="dl-btn" data-gh-asset="linux-rpm" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar-0.2.2-1.x86_64.rpm"><strong>.rpm</strong><small>Fedora/RHEL · <span data-gh-size="linux-rpm">3.9 MB</span></small></a>
+      </div>
+      <div class="platform">
+        <div class="platform__head"><div><div class="platform__name">Android</div><div class="platform__meta"><span data-gh-version>v0.2.2</span> · APK</div></div></div>
+        <a class="dl-btn dl-btn--primary" data-gh-asset="android-apk" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_android.apk"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download APK</strong><small><span data-gh-size="android-apk">13.9 MB</span></small></a>
+        <div class="platform__note"><span>Not on the Play Store, so Android warns about an unknown source. Allow it once.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="oss">
+      <div class="oss__left"><h3>Free, open source, forever.</h3><p>Lembar MD is MIT-licensed. Read the code, file an issue, or send a pull request.</p></div>
+      <a href="https://github.com/zidniryi/lembar" target="_blank" rel="noopener" class="btn btn-ghost"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.75 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.53-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.82 1.18 3.08 0 4.43-2.7 5.4-5.27 5.68.42.36.78 1.07.78 2.17v3.22c0 .3.21.66.79.55A10.51 10.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/></svg> Star on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer__row">
+      <a class="footer__brand" href="#top"><img src="assets/logo.png" alt="" /> Lembar MD</a>
+      <div class="footer__links">
+        <a href="https://github.com/zidniryi/lembar" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/zidniryi/lembar/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/zidniryi/lembar/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        <a href="https://zidniryi.space">Zidni Ryi</a>
+      </div>
+    </div>
+    <p class="footer__note">Built by Zidni Ridwan Nulmuarif. Not affiliated with Apple, Microsoft, Google, or any Linux distribution.</p>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="windows-modal">
+  <div class="modal" role="dialog" aria-label="Windows warning">
+    <button class="modal__close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h3>Seeing a Windows warning?</h3>
+    <p class="desc">Lembar MD is not code-signed yet, so SmartScreen may flag the installer.</p>
+    <div class="modal__video"><iframe data-src="https://www.youtube-nocookie.com/embed/sppI2ObCctY" title="Windows warning" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="modal__tip"><span>Click "More info", then "Run anyway". The video was recorded with another app; the steps are the same.</span></div>
+    <a class="dl-btn dl-btn--primary" data-gh-asset="win-setup" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_x64-setup.exe"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Continue download</strong></a>
+  </div>
+</div>
+<div class="modal-overlay" id="mac-modal">
+  <div class="modal" role="dialog" aria-label="macOS warning">
+    <button class="modal__close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h3>Seeing "Lembar is damaged"?</h3>
+    <p class="desc">Lembar MD is not notarized yet, so macOS may block it on first launch.</p>
+    <div class="modal__video"><iframe data-src="https://www.youtube-nocookie.com/embed/ih5HidIpgzw" title="macOS warning" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="modal__tip"><span>After moving Lembar to Applications, run <code>xattr -cr /Applications/Lembar.app</code> in Terminal. The video was recorded with another app; the steps are the same.</span></div>
+    <a class="dl-btn dl-btn--primary" data-gh-asset="mac-dmg" href="https://github.com/zidniryi/lembar/releases/download/v0.2.2/Lembar_0.2.2_universal.dmg"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Continue download</strong></a>
+  </div>
+</div>
+<div class="modal-overlay lightbox-overlay" id="lightbox">
+  <button class="modal__close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+</div>
+
+<script>
+  function closeModal(o) {
+    o.classList.remove('open');
+    o.querySelectorAll('iframe').forEach(function (f) { f.removeAttribute('src'); });
+  }
+  document.querySelectorAll('.shot img, .hero__shot img').forEach(function (img) {
+    img.addEventListener('click', function () {
+      var box = document.getElementById('lightbox-img');
+      box.src = img.getAttribute('src');
+      box.alt = img.getAttribute('alt') || '';
+      document.getElementById('lightbox').classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-modal]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var o = document.getElementById(btn.getAttribute('data-modal'));
+      o.querySelectorAll('iframe').forEach(function (f) { f.src = f.dataset.src; });
+      o.classList.add('open');
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(function (o) {
+    o.addEventListener('click', function (e) { if (e.target === o) closeModal(o); });
+    o.querySelector('[data-close]').addEventListener('click', function () { closeModal(o); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(closeModal);
+  });
+</script>
+
+<script>
+  (function () {
+    var ASSET_MATCHERS = {
+      'win-setup': function (name) { return /-setup\.exe$/i.test(name); },
+      'win-msi': function (name) { return /\.msi$/i.test(name); },
+      'mac-dmg': function (name) { return /\.dmg$/i.test(name); },
+      'linux-appimage': function (name) { return /amd64\.appimage$/i.test(name); },
+      'linux-deb': function (name) { return /amd64\.deb$/i.test(name); },
+      'linux-rpm': function (name) { return /x86_64\.rpm$/i.test(name); },
+      'android-apk': function (name) { return /\.apk$/i.test(name); }
+    };
+
+    function formatSize(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    fetch('https://api.github.com/repos/zidniryi/lembar/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' }
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('GitHub API returned ' + res.status);
+        return res.json();
+      })
+      .then(function (release) {
+        var version = release.tag_name;
+        if (!version) return;
+        var assets = release.assets || [];
+
+        document.querySelectorAll('[data-gh-version]').forEach(function (el) {
+          el.textContent = version;
+        });
+
+        Object.keys(ASSET_MATCHERS).forEach(function (key) {
+          var asset = assets.filter(function (a) { return ASSET_MATCHERS[key](a.name); })[0];
+          if (!asset) return;
+
+          document.querySelectorAll('[data-gh-asset="' + key + '"]').forEach(function (el) {
+            el.href = asset.browser_download_url;
+          });
+          document.querySelectorAll('[data-gh-size="' + key + '"]').forEach(function (el) {
+            el.textContent = formatSize(asset.size);
+          });
+          document.querySelectorAll('[data-gh-filename="' + key + '"]').forEach(function (el) {
+            el.textContent = asset.name;
+          });
+        });
+      })
+      .catch(function (err) {
+        console.warn('lembar: could not load the latest GitHub release, showing the last-published values', err);
+      });
+  })();
+</script>
+</body>
+</html>
